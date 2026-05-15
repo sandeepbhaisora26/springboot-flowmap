@@ -15,16 +15,27 @@ It is read-only with respect to your project: no source modifications, no class-
 
 ### Static view
 
+Sidebar with every endpoint, a call graph in the center, and a side panel that breaks down each method's branches and calls.
+
+![Static graph — endpoint + call tree + scenario panel](docs/screenshots/static-graph.png)
+
 - **Endpoints sidebar** — every `@*Mapping` discovered across the project, grouped by controller, with text search.
 - **Call graph** — click an endpoint; FlowMap draws a tree from the controller method through services into repositories. Resolved via JavaParser + symbol solver, not regex, so it sees chained calls, generics, lambdas, and interface→impl indirection.
 - **Method scenarios** — for any method, see its branches (`if` / `else` / `try` / `catch` / loops) and the calls it makes on each path.
-- **Entities** — `@Entity` classes, their fields, and which services touch which fields.
 - **Jump-to-source** — every node has an "open in editor" button (defaults to `vscode://`; the file path is also copied to your clipboard).
 - **Navigation aids** — breadcrumb, path highlight, reset / fit-to-view, auto-center on expand.
 
+### Entities view
+
+Switch the sidebar to **Entities** and click any `@Entity` class to see its fields, the underlying table, and exactly which services read or write each field. Fields touched by more than one service are flagged as **multi-use** — a quick way to spot shared state.
+
+![Entity field-usage breakdown](docs/screenshots/entity-view.png)
+
 ### Live view
 
-Visible when you click the **Live Traces** tab. With the FlowMap agent attached to your Spring Boot app:
+Visible when you click the **Live Traces** tab. With the FlowMap agent attached to your Spring Boot app, every request becomes a row in the top strip; click it to inspect the executed call chain as a waterfall.
+
+![Live trace — waterfall + frame inspector with JSON args](docs/screenshots/live-traces.png)
 
 - **Trace strip** at the top — every captured HTTP request as a clickable chip with method, path, status, duration.
 - **Waterfall** below — one row per executed method, indented by call depth, with a horizontal time bar showing when the call ran. Tier-colored (controller / service / util / manager / repository) and red-highlighted for thrown exceptions.
