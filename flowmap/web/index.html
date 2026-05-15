@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowMap</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ── Sidebar ─────────────────────────── -->
+    <aside id="sidebar">
+      <div id="sidebar-header">
+        <span id="logo">⬡ FlowMap</span>
+        <div id="stats-bar"></div>
+      </div>
+      <div id="search-wrap">
+        <input id="search" type="text" placeholder="Search endpoints…" autocomplete="off" />
+      </div>
+      <nav id="tab-nav">
+        <button class="tab-btn active" data-tab="endpoints">Endpoints</button>
+        <button class="tab-btn" data-tab="entities">Entities</button>
+      </nav>
+      <div id="endpoint-list" class="tab-panel active"></div>
+      <div id="entity-list" class="tab-panel"></div>
+    </aside>
+
+    <!-- ── Center area: tabs + view panes ──────────── -->
+    <div id="graph-wrap">
+      <div id="view-tabs">
+        <button class="view-tab active" data-view="static">
+          <span class="view-tab-label">Static Graph</span>
+        </button>
+        <button class="view-tab" data-view="live">
+          <span class="view-tab-label">Live Traces</span>
+          <span id="live-tab-count" class="view-tab-count hidden">0</span>
+          <span id="live-tab-dot" class="view-tab-dot hidden"></span>
+        </button>
+        <div class="view-tabs-spacer"></div>
+        <div id="static-actions" class="view-actions">
+          <button id="reset-graph-btn" title="Collapse all and return to the root method">↺ Reset</button>
+          <button id="fit-graph-btn" title="Fit the whole graph in view">⤢ Fit</button>
+        </div>
+        <div id="live-actions" class="view-actions hidden">
+          <button id="show-setup-btn" title="Show tracing setup instructions">Setup</button>
+          <button id="clear-traces-btn" title="Clear all traces">Clear</button>
+        </div>
+      </div>
+
+      <!-- Static view -->
+      <div id="static-view" class="view-pane active">
+        <div id="graph-header">
+          <div id="graph-header-main">
+            <button id="trace-back-btn" style="display:none">← Static View</button>
+            <div id="graph-title">Select an endpoint</div>
+            <div id="graph-hint">click a node to expand · click again to see scenarios</div>
+            <nav id="graph-breadcrumb" aria-label="Focus path"></nav>
+          </div>
+        </div>
+        <svg id="graph-svg">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#4b5563"/>
+            </marker>
+            <marker id="arrow-cond" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#374151"/>
+            </marker>
+            <marker id="arrow-seq" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#4b5563"/>
+            </marker>
+            <marker id="arrow-exec" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#22c55e"/>
+            </marker>
+          </defs>
+          <g id="graph-root"></g>
+        </svg>
+        <div id="graph-placeholder">
+          <div class="ph-icon">⬡</div>
+          <p>Select an endpoint from the sidebar</p>
+          <p class="ph-sub">Nodes expand on click · heat = complexity</p>
+        </div>
+        <div id="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Simple</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#eab308"></span>2–3 paths</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f97316"></span>4–5 paths</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>6+ paths</span>
+          <span class="legend-item"><span class="legend-line solid"></span>Always</span>
+          <span class="legend-item"><span class="legend-line dashed"></span>Conditional</span>
+        </div>
+      </div>
+
+      <!-- Live view -->
+      <div id="live-view" class="view-pane">
+        <div id="trace-strip-wrap">
+          <div id="trace-strip"></div>
+        </div>
+        <div id="wf-pane">
+          <div id="wf-header">
+            <span id="wf-title">Pick a request above to inspect its call timeline</span>
+            <span id="wf-meta"></span>
+            <span id="wf-legend"></span>
+          </div>
+          <div id="wf-body"></div>
+        </div>
+        <div id="flame-tooltip" class="hidden"></div>
+      </div>
+    </div>
+
+    <!-- ── Scenario panel (slides in from right) ── -->
+    <div id="scenario-panel" class="panel-closed">
+      <div id="panel-header">
+        <div id="panel-breadcrumb"></div>
+        <button id="panel-close">✕</button>
+      </div>
+      <div id="panel-method-title"></div>
+      <div id="panel-body"></div>
+    </div>
+  </div>
+
+  <!-- Setup modal -->
+  <div id="debug-setup-modal" class="hidden">
+    <div id="setup-modal-inner">
+      <div id="setup-modal-header">
+        <h2>Live Debugger Setup</h2>
+        <button id="setup-modal-close">✕</button>
+      </div>
+      <div id="setup-modal-body">
+
+        <p class="setup-note" style="margin-bottom:12px">
+          The FlowMap agent captures actual parameter values, return values, method timing, and the executed service chain for each request.
+        </p>
+        <p class="setup-step">1. Build the agent:</p>
+        <div class="setup-cmd-wrap">
+          <code id="setup-build-cmd">cd /path/to/flowmap-agent &amp;&amp; mvn package -q</code>
+          <button class="copy-btn" data-target="setup-build-cmd">Copy</button>
+        </div>
+        <p class="setup-step">2. Add these JVM arguments to your Spring Boot startup:</p>
+        <div class="setup-cmd-wrap">
+          <pre id="setup-flowmap-args"></pre>
+          <button class="copy-btn" data-target="setup-flowmap-args">Copy</button>
+        </div>
+        <p class="setup-note">FlowMap listens on <code id="setup-agent-endpoint"></code></p>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Node drill-down modal: shows args, return value, and sub-call graph -->
+  <div id="node-drill-modal" class="hidden">
+    <div id="node-drill-inner">
+      <div id="node-drill-header">
+        <div>
+          <div id="node-drill-title"></div>
+          <div id="node-drill-subtitle"></div>
+        </div>
+        <button id="node-drill-close">✕</button>
+      </div>
+      <div id="node-drill-body">
+        <div id="node-drill-io">
+          <div class="drill-io-col">
+            <div class="drill-io-label">Arguments</div>
+            <div id="node-drill-args" class="drill-io-val"></div>
+          </div>
+          <div class="drill-io-arrow">→</div>
+          <div class="drill-io-col">
+            <div class="drill-io-label">Returns</div>
+            <div id="node-drill-return" class="drill-io-val"></div>
+          </div>
+        </div>
+        <div id="node-drill-graph-wrap">
+          <svg id="node-drill-svg">
+            <defs>
+              <marker id="drill-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L8,3 z" fill="#4b5563"/>
+              </marker>
+              <marker id="drill-arrow-cond" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L8,3 z" fill="#374151"/>
+              </marker>
+            </defs>
+            <g id="node-drill-root"></g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entity / service views (full-screen overlays) -->
+  <div id="overlay" class="hidden">
+    <div id="overlay-inner">
+      <div id="overlay-header">
+        <h2 id="overlay-title"></h2>
+        <button id="overlay-close">✕</button>
+      </div>
+      <div id="overlay-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

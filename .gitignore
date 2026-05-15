@@ -1,0 +1,63 @@
+# ── Python ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg
+*.egg-info/
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# ── Java / Maven ───────────────────────────────────────────────────────
+# Build output for both Maven sub-projects (flowmap-indexer, flowmap-agent).
+**/target/
+*.class
+
+# Maven-generated files
+dependency-reduced-pom.xml
+release.properties
+
+# ── IDE / editor ───────────────────────────────────────────────────────
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.eclipse/
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# ── OS junk ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Claude Code ────────────────────────────────────────────────────────
+# Local Claude Code state (permissions, hooks, agent caches, transcripts).
+.claude/
+
+# ── FlowMap-specific ───────────────────────────────────────────────────
+# Per-project output from the baseline / diff scripts. The scripts
+# themselves (capture_baseline.py, capture_ast.py, diff_graphs.py) are
+# kept; only the captured artifacts are ignored.
+baseline/*/
+
+# Local environment overrides
+.env
+.env.local
+
+# Ad-hoc local logs
+*.log

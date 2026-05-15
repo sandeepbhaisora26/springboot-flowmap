@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowmap"
+version = "0.1.0"
+description = "Interactive flow explorer for Java Spring Boot projects"
+requires-python = ">=3.10"
+dependencies = [
+    "click>=8.0",
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.29",
+    "javalang>=0.13",
+    "rich>=13.0",
+]
+
+[project.scripts]
+flowmap = "flowmap.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["flowmap*"]
+
+[tool.setuptools.package-data]
+"flowmap.web" = ["*.html", "*.js", "*.css"]
